@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ .Release.Name }}-muster-catalog
+  name: {{ .Release.Name }}-muster-api
   labels:
     app.kubernetes.io/name: muster-api
     app.kubernetes.io/instance: {{ .Release.Name }}
@@ -18,6 +18,8 @@ spec:
         app.kubernetes.io/name: muster-api
         app.kubernetes.io/instance: {{ .Release.Name }}
         app.kubernetes.io/managed-by: {{ .Release.Service }}
+      annotations:
+        checksum/catalog: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
     spec:
       containers:
         - name: muster-api
@@ -32,14 +34,13 @@ spec:
               drop:
                 - ALL
           resources:
-            requests:
-              cpu: {{ .Values.resources.requests.cpu }}
-              memory: {{ .Values.resources.requests.memory }}
-            limits:
-              cpu: {{ .Values.resources.limits.cpu}}
-              memory: {{ .Values.resources.limits.memory }}
+            {{- toYaml .Values.resources | nindent 12 }}
           ports:
             - containerPort: {{ .Values.containerPort }}
+          volumeMounts:
+            - name: catalog
+              mountPath: /app/config/services.yaml
+              subPath: services.yaml
           readinessProbe:
             httpGet:
               path: /healthz
@@ -54,3 +55,7 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 10
             failureThreshold: 6
+      volumes:
+        - name: catalog
+          configMap:
+            name: {{ .Release.Name }}-muster-catalog
