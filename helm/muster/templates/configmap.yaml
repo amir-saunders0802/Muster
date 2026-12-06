@@ -6,11 +6,9 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ .Release.Name }}-muster-catalog
+  name: {{ include "muster.fullname" . }}-catalog
   labels:
-    app.kubernetes.io/name: muster-api
-    app.kubernetes.io/instance: {{ .Release.Name }}
-    app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- include "muster.labels" . | nindent 4 }}
 data:
   services.yaml: |
 {{ $catalog | indent 4 }}
