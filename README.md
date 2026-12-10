@@ -64,7 +64,7 @@ Run the container locally:
 docker run --rm -p 8080:8080 muster:local
 ```
 
-For Kind, load the local image before applying the manifests:
+For Kind, load the local image before deploying with Helm:
 
 ```bash
 kind load docker-image muster:local --name <your-cluster-name>
@@ -74,23 +74,56 @@ The application is built using a multi-stage Docker build. The final runtime
 image uses Distroless, contains no shell or Go build tooling, and runs as a
 non-root user.
 
-## Kubernetes note
+## Deploy with Helm
 
-Render and apply the manifests with:
+Muster uses Helm as its Kubernetes deployment source. Helm packages the
+application templates and environment-specific values together, avoiding
+separate manifests that can drift out of sync. Kustomize is useful when
+composing overlays from shared raw manifests; for Muster, Helm provides the
+templating and release management needed for the three environment
+configurations.
 
 ```bash
-kubectl kustomize --load-restrictor LoadRestrictionsNone k8s | kubectl apply -f -
+helm upgrade --install muster-dev helm/muster \
+  --values helm/muster/values-dev.yaml
+
+helm upgrade --install muster-staging helm/muster \
+  --values helm/muster/values-staging.yaml
+
+helm upgrade --install muster-prod helm/muster \
+  --values helm/muster/values-prod.yaml
 ```
 
-The Kustomization reads `../config/services.yaml`, outside the `k8s` directory.
-`LoadRestrictionsNone` allows that path, so use this only with trusted manifests.
-
-<!-- subPath mounts do not refresh in place, and the app loads the catalog once at startup. If the ConfigMap is changed, the pod keeps serving the old catalog until it is restarted. -->
-
-When the catalog ConfigMap changes, restart the deployment so the new catalog is loaded:
+Lint the chart with each environment's values:
 
 ```bash
-kubectl rollout restart deployment/muster-api
+helm lint helm/muster --values helm/muster/values-dev.yaml
+helm lint helm/muster --values helm/muster/values-staging.yaml
+helm lint helm/muster --values helm/muster/values-prod.yaml
+```
+
+Verify the deployed resources:
+
+```bash
+kubectl get deployments,services,configmaps
+```
+
+The Deployment pod template includes a checksum of the rendered catalog
+ConfigMap. When the catalog changes, `helm upgrade` updates the ConfigMap and
+changes the checksum, triggering a Kubernetes rolling update so the application
+loads the new catalog.
+
+To access the development API locally, forward the Service port:
+
+```bash
+kubectl port-forward service/muster-dev 8080:80
+```
+
+Then query the API:
+
+```bash
+curl http://localhost:8080/healthz
+curl http://localhost:8080/services
 ```
 
 ## Tests
