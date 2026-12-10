@@ -12,8 +12,7 @@ spec:
   template:
     metadata:
       labels:
-{{- include "muster.selectorLabels" . | nindent 8 }}
-        app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- include "muster.labels" . | nindent 8 }}
       annotations:
         checksum/catalog: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
     spec:
@@ -29,6 +28,8 @@ spec:
             capabilities:
               drop:
                 - ALL
+            seccompProfile:
+              type: RuntimeDefault
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           ports:
@@ -55,4 +56,4 @@ spec:
       volumes:
         - name: catalog
           configMap:
-            name: {{ include "muster.fullname" . }}-catalog
+            name: {{ include "muster.catalogName" . }}
