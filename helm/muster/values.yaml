@@ -1,5 +1,6 @@
 # Deployment
 replicaCount: 2
+catalogFile: files/services-dev.yaml
 
 # Container image
 image:
@@ -13,11 +14,11 @@ service:
   type: ClusterIP
   port: 80
 
-# Port the Muster application listens on inside the container
+# Port the Muster application listens on inside the container.
+# This must match the application's hardcoded port 8080 in cmd/muster-api/main.go.
 containerPort: 8080
 
-securityContext:
-  runAsUser: 65532
+runAsUser: 65532
 
 # CPU and memory
 resources:
