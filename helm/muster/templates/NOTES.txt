@@ -1,0 +1,10 @@
+Muster release {{ .Release.Name }} is installed in namespace {{ .Release.Namespace }}.
+
+Forward the Service port to localhost:
+
+  kubectl port-forward --namespace {{ .Release.Namespace }} service/{{ include "muster.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }}
+
+Check the API:
+
+  curl http://127.0.0.1:{{ .Values.service.port }}/healthz
+  curl http://127.0.0.1:{{ .Values.service.port }}/services

@@ -8,11 +8,9 @@ metadata:
 spec:
   selector:
 {{- include "muster.selectorLabels" . | nindent 4 }}
-
   ports:
     - name: http
       port: {{ .Values.service.port }}
       targetPort: http
       protocol: TCP
-
   type: {{ .Values.service.type }}
